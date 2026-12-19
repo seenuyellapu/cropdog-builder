@@ -32,7 +32,7 @@ jobs:
       - name: Check out crop-dog (private, read-only deploy key)
         uses: actions/checkout@v4
         with:
-          repository: seenu-artona/crop-dog
+          repository: seenuyellapu/crop-dog
           ref: ${{ inputs.ref || 'unified' }}
           ssh-key: ${{ secrets.CROPDOG_DEPLOY_KEY }}
           persist-credentials: false

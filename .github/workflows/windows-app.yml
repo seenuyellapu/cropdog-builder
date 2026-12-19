@@ -1,6 +1,6 @@
 # Builds, CODE-SIGNS and checks the Windows app (Electron, x64) for CropDog, on
 # GitHub's free Windows runners for public repos. The source is the PRIVATE
-# seenu-artona/crop-dog repo, checked out here with a read-only deploy key
+# seenuyellapu/crop-dog repo, checked out here with a read-only deploy key
 # (secret CROPDOG_DEPLOY_KEY); nothing of it lives in this repo. Run BY HAND
 # only, giving the version number. This is crop-dog's .github/workflows/
 # windows-app.yml (commit de5c786) with the checkout changed, plus three jobs
@@ -15,7 +15,7 @@
 #                  signatures with signtool, zips, and keeps zip + Setup + .json
 #                  as a workflow ARTIFACT (7 days). With `publish: true` it ALSO
 #                  publishes them as the pre-release desktop-v<version>-win in
-#                  seenu-artona/cropdog-releases (needs the RELEASES_TOKEN secret
+#                  seenuyellapu/cropdog-releases (needs the RELEASES_TOKEN secret
 #                  in THIS repo). It never touches manifest.json: nothing reaches
 #                  a studio until manifest.latestWin is written from the Mac
 #                  (crop-dog's desktop/RELEASING.md). Without the secret, publish
@@ -56,7 +56,7 @@
 # HOW IT AUTHENTICATES — no secret. `azure/login` exchanges this job's GitHub
 # OIDC token for an Azure sign-in through a FEDERATED CREDENTIAL on the Entra
 # app registration "cropdog-builder" (issuer token.actions.githubusercontent.com,
-# subject repo:seenu-artona@292234898/cropdog-builder@1436242924:ref:refs/heads/main
+# subject repo:seenuyellapu@137456017/cropdog-builder@1436242924:ref:refs/heads/main
 # — the id-qualified form GitHub presents; the plain one is refused — so this
 # workflow signs only when run from `main` of THIS repo). The signing cmdlet then
 # finds that sign-in by itself (Azure's DefaultAzureCredential chain, its
@@ -118,7 +118,7 @@ jobs:
       - name: Check out crop-dog (private, read-only deploy key)
         uses: actions/checkout@v4
         with:
-          repository: seenu-artona/crop-dog
+          repository: seenuyellapu/crop-dog
           ref: ${{ inputs.ref || 'unified' }}
           ssh-key: ${{ secrets.CROPDOG_DEPLOY_KEY }}
           persist-credentials: false
@@ -267,7 +267,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) {
-            Write-Output "::error::publish was requested but the RELEASES_TOKEN secret is not set in this repo. Either set it (a fine-grained token scoped to seenu-artona/cropdog-releases, Contents read/write) or publish from the Mac with the artifact (crop-dog's desktop/RELEASING.md)."
+            Write-Output "::error::publish was requested but the RELEASES_TOKEN secret is not set in this repo. Either set it (a fine-grained token scoped to seenuyellapu/cropdog-releases, Contents read/write) or publish from the Mac with the artifact (crop-dog's desktop/RELEASING.md)."
             exit 1
           }
           # We check $LASTEXITCODE ourselves: `gh release view` on a tag that does
@@ -275,7 +275,7 @@ jobs:
           # failure — so do not let a non-zero native exit throw the step.
           $PSNativeCommandUseErrorActionPreference = $false
 
-          $repo  = "seenu-artona/cropdog-releases"
+          $repo  = "seenuyellapu/cropdog-releases"
           $tag   = "desktop-v${{ inputs.version }}-win"
           $zip   = "desktop/dist/CropDog-${{ inputs.version }}-win-x64.zip"
           $setup = "desktop/dist/CropDog-Setup-${{ inputs.version }}.exe"
@@ -310,7 +310,7 @@ jobs:
       - name: Check out crop-dog (for swap.ps1 and the test script)
         uses: actions/checkout@v4
         with:
-          repository: seenu-artona/crop-dog
+          repository: seenuyellapu/crop-dog
           ref: ${{ inputs.ref || 'unified' }}
           ssh-key: ${{ secrets.CROPDOG_DEPLOY_KEY }}
           persist-credentials: false
@@ -352,7 +352,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = "Stop"
-          $m = (gh api repos/seenu-artona/cropdog-releases/contents/manifest.json -H "Accept: application/vnd.github.raw" | ConvertFrom-Json).latestWin
+          $m = (gh api repos/seenuyellapu/cropdog-releases/contents/manifest.json -H "Accept: application/vnd.github.raw" | ConvertFrom-Json).latestWin
           "shipped Windows version: $($m.version) ($($m.url))" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
           New-Item -ItemType Directory -Force -Path old | Out-Null
           Invoke-WebRequest -Uri $m.url -OutFile old/shipped.zip
@@ -391,7 +391,7 @@ jobs:
       - name: Check out crop-dog (for swap.ps1 and the test script)
         uses: actions/checkout@v4
         with:
-          repository: seenu-artona/crop-dog
+          repository: seenuyellapu/crop-dog
           ref: ${{ inputs.ref || 'unified' }}
           ssh-key: ${{ secrets.CROPDOG_DEPLOY_KEY }}
           persist-credentials: false
@@ -486,7 +486,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $dir = "$env:LOCALAPPDATA\Programs\CropDog"
-          $m = (gh api repos/seenu-artona/cropdog-releases/contents/manifest.json -H "Accept: application/vnd.github.raw" | ConvertFrom-Json).latestWin
+          $m = (gh api repos/seenuyellapu/cropdog-releases/contents/manifest.json -H "Accept: application/vnd.github.raw" | ConvertFrom-Json).latestWin
           New-Item -ItemType Directory -Force -Path old | Out-Null
           Invoke-WebRequest -Uri $m.url -OutFile old/shipped.zip
           if ((Get-FileHash -Algorithm SHA256 old/shipped.zip).Hash.ToLower() -ne $m.sha256) { throw "shipped zip sha256 mismatch" }
@@ -607,7 +607,7 @@ jobs:
       - name: Check out crop-dog
         uses: actions/checkout@v4
         with:
-          repository: seenu-artona/crop-dog
+          repository: seenuyellapu/crop-dog
           ref: ${{ inputs.ref || 'unified' }}
           ssh-key: ${{ secrets.CROPDOG_DEPLOY_KEY }}
           persist-credentials: false
@@ -615,7 +615,7 @@ jobs:
       - name: Fetch the five standard photos (private branch, never uploaded)
         uses: actions/checkout@v4
         with:
-          repository: seenu-artona/crop-dog
+          repository: seenuyellapu/crop-dog
           ref: five-photos
           ssh-key: ${{ secrets.CROPDOG_DEPLOY_KEY }}
           persist-credentials: false
@@ -648,7 +648,7 @@ jobs:
       - name: Check out crop-dog
         uses: actions/checkout@v4
         with:
-          repository: seenu-artona/crop-dog
+          repository: seenuyellapu/crop-dog
           ref: ${{ inputs.ref || 'unified' }}
           ssh-key: ${{ secrets.CROPDOG_DEPLOY_KEY }}
           persist-credentials: false
@@ -659,7 +659,7 @@ jobs:
       - name: Fetch the five standard photos (private branch, never uploaded)
         uses: actions/checkout@v4
         with:
-          repository: seenu-artona/crop-dog
+          repository: seenuyellapu/crop-dog
           ref: five-photos
           ssh-key: ${{ secrets.CROPDOG_DEPLOY_KEY }}
           persist-credentials: false
@@ -686,12 +686,12 @@ jobs:
           $rt = $c.runtimes.cpu
           $rtf = $rt.files[0]
           New-Item -ItemType Directory -Force -Path dl, model | Out-Null
-          gh release download $rt.release --repo seenu-artona/cropdog-releases --pattern $rtf.name --dir dl
+          gh release download $rt.release --repo seenuyellapu/cropdog-releases --pattern $rtf.name --dir dl
           if ($LASTEXITCODE -ne 0) { throw "could not download the cpu runtime" }
           $got = (Get-FileHash -Algorithm SHA256 "dl/$($rtf.name)").Hash.ToLower()
           if ($got -ne $rtf.sha256) { throw "runtime sha256 $got != components.json $($rtf.sha256)" }
           foreach ($f in $c.model.files) {
-            gh release download $c.model.release --repo seenu-artona/cropdog-releases --pattern $f.name --dir model
+            gh release download $c.model.release --repo seenuyellapu/cropdog-releases --pattern $f.name --dir model
             if ($LASTEXITCODE -ne 0) { throw "could not download model file $($f.name)" }
             $h = (Get-FileHash -Algorithm SHA256 "model/$($f.name)").Hash.ToLower()
             if ($h -ne $f.sha256) { throw "model file $($f.name) sha256 $h != components.json $($f.sha256)" }
@@ -765,7 +765,7 @@ jobs:
       - name: Check out crop-dog (the harness and the app's public config)
         uses: actions/checkout@v4
         with:
-          repository: seenu-artona/crop-dog
+          repository: seenuyellapu/crop-dog
           ref: ${{ inputs.ref || 'unified' }}
           ssh-key: ${{ secrets.CROPDOG_DEPLOY_KEY }}
           persist-credentials: false
@@ -773,7 +773,7 @@ jobs:
       - name: Fetch the five standard photos (private branch, never uploaded)
         uses: actions/checkout@v4
         with:
-          repository: seenu-artona/crop-dog
+          repository: seenuyellapu/crop-dog
           ref: five-photos
           ssh-key: ${{ secrets.CROPDOG_DEPLOY_KEY }}
           persist-credentials: false
@@ -804,7 +804,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = "Stop"
-          gh release download desktop-v1.2.29-win --repo seenu-artona/cropdog-releases --pattern CropDog-1.2.29-win-x64.zip --dir rel
+          gh release download desktop-v1.2.29-win --repo seenuyellapu/cropdog-releases --pattern CropDog-1.2.29-win-x64.zip --dir rel
           if ($LASTEXITCODE -ne 0) { throw "could not download 1.2.29" }
 
       - name: Time the live view, block ${{ matrix.block }} (release / off / off2 / plain / on, 200 photos per run)
