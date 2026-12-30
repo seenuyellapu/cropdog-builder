@@ -141,6 +141,14 @@ jobs:
         run: npm ci
         working-directory: desktop
 
+      # THE RENDERER STAGES ON THIS PLATFORM (crop-dog HANDOVER §5.145). The face stage and the
+      # skeleton knee run in the app's page on the vendored MediaPipe files; this runs both in a
+      # hidden Electron window on the repo's AI-generated example photo and fails the build unless
+      # a skeleton with a seen knee comes back (the face count is reported). No network is needed.
+      - name: Face and pose stages in the renderer on the fixture
+        shell: pwsh
+        run: node desktop/scripts/stagecheck.mjs --fixture app/studio/_assets/framing-example.jpg
+
       # The one reader of desktop/winsign.json decides, so the workflow, build.mjs
       # and release.mjs cannot disagree about whether this build signs.
       - name: Read the code-signing configuration
