@@ -14,12 +14,12 @@
 #                  by the same profile through a sign hook), verifies both
 #                  signatures with signtool, zips, and keeps zip + Setup + .json
 #                  as a workflow ARTIFACT (7 days). With `publish: true` it ALSO
-#                  publishes them as the pre-release desktop-v<version>-win in
-#                  seenuyellapu/cropdog-releases (needs the RELEASES_TOKEN secret
-#                  in THIS repo). It never touches manifest.json: nothing reaches
-#                  a studio until manifest.latestWin is written from the Mac
-#                  (crop-dog's desktop/RELEASING.md). Without the secret, publish
-#                  from the Mac with the downloaded artifact (RELEASING.md).
+#                  puts them on the v<version> release of seenuyellapu/cropdog-releases
+#                  as a DRAFT (.github/scripts/publish-release.sh; needs the
+#                  RELEASES_TOKEN secret in THIS repo) — the one release that
+#                  carries both platforms. It never touches manifest.json: nothing
+#                  reaches a studio until crop-dog's release.mjs adds the Mac build,
+#                  publishes the release and moves the manifest (RELEASING.md).
 #   swap-test    — the SHIPPED Windows app (manifest.latestWin) is replaced in
 #                  place by this build by the REAL swap.ps1, launched the way
 #                  updater.js launches it (.github/scripts/swap-real-test.mjs).
@@ -80,7 +80,7 @@ on:
         default: unified
         type: string
       publish:
-        description: "Also publish the pre-release desktop-v<version>-win to cropdog-releases (needs RELEASES_TOKEN here)"
+        description: "Also put the build on the v<version> release of cropdog-releases as a draft, for crop-dog's release.mjs (needs RELEASES_TOKEN here)"
         required: false
         default: false
         type: boolean
@@ -268,46 +268,23 @@ jobs:
           retention-days: 7
           compression-level: 0
 
-      - name: Publish the pre-release to the releases repo
+      # ONE release per version carries both platforms (crop-dog's desktop/RELEASING.md,
+      # HANDOVER §5.148): the three files go onto v<version> in the releases repo as a
+      # DRAFT (replaced if the draft is already there; added to a published v<version>
+      # only while none of them is on it; never overwriting a file a studio may be
+      # updating from). crop-dog's release.mjs then adds the Mac zip, publishes the
+      # release and moves manifest.latest, latestWin and latestWinInstaller in one
+      # write. Nothing reaches a studio from this step alone.
+      - name: Publish the Windows build onto the v<version> release (draft)
         if: inputs.publish
-        shell: pwsh
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) {
-            Write-Output "::error::publish was requested but the RELEASES_TOKEN secret is not set in this repo. Either set it (a fine-grained token scoped to seenuyellapu/cropdog-releases, Contents read/write) or publish from the Mac with the artifact (crop-dog's desktop/RELEASING.md)."
-            exit 1
-          }
-          # We check $LASTEXITCODE ourselves: `gh release view` on a tag that does
-          # not exist exits non-zero, and here that is the NORMAL path, not a
-          # failure — so do not let a non-zero native exit throw the step.
-          $PSNativeCommandUseErrorActionPreference = $false
-
-          $repo  = "seenuyellapu/cropdog-releases"
-          $tag   = "desktop-v${{ inputs.version }}-win"
-          $zip   = "desktop/dist/CropDog-${{ inputs.version }}-win-x64.zip"
-          $setup = "desktop/dist/CropDog-Setup-${{ inputs.version }}.exe"
-          $json  = "desktop/dist/CropDog-${{ inputs.version }}-win.json"
-          $meta  = Get-Content $json | ConvertFrom-Json
-          $sig   = if ($meta.signed) { "Signed by $($meta.signer)." } else { "Unsigned build." }
-
-          # NEVER overwrite a build users may already be updating from. If the tag
-          # is already in the releases repo, stop the job here — do not clobber it.
-          gh release view $tag --repo $repo *> $null
-          if ($LASTEXITCODE -eq 0) {
-            Write-Output "::error::Release $tag already exists in $repo — refusing to overwrite it."
-            exit 1
-          }
-
-          # A pre-release, like the existing Windows entries. It attaches the zip,
-          # the installer and the .json metadata, and does NOT touch manifest.json.
-          $url = gh release create $tag $zip $setup $json `
-            --repo $repo `
-            --prerelease `
-            --title $tag `
-            --notes "Windows build for CropDog ${{ inputs.version }}. $sig Not live for users until manifest.latestWin is updated separately (desktop/RELEASING.md)."
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "url:    $url" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          bash .github/scripts/publish-release.sh "${{ inputs.version }}" \
+            "desktop/dist/CropDog-${{ inputs.version }}-win-x64.zip" \
+            "desktop/dist/CropDog-Setup-${{ inputs.version }}.exe" \
+            "desktop/dist/CropDog-${{ inputs.version }}-win.json"
 
   # ── The real update swap: the shipped version -> this build (zip install) ──
   swap-test:
