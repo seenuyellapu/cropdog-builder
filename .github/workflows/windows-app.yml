@@ -275,13 +275,24 @@ jobs:
       # updating from). crop-dog's release.mjs then adds the Mac zip, publishes the
       # release and moves manifest.latest, latestWin and latestWinInstaller in one
       # write. Nothing reaches a studio from this step alone.
+      # The workspace is crop-dog's checkout (step 1), so this repository's own
+      # publish script is not in it: check THIS repository out beside it first.
+      # (The first publish=true run, 1.2.56, failed with "No such file or
+      # directory" on the script for exactly that reason; the build itself was fine.)
+      - name: Check out this repository (the publish script)
+        if: inputs.publish
+        uses: actions/checkout@v4
+        with:
+          path: _builder
+          persist-credentials: false
+
       - name: Publish the Windows build onto the v<version> release (draft)
         if: inputs.publish
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
-          bash .github/scripts/publish-release.sh "${{ inputs.version }}" \
+          bash _builder/.github/scripts/publish-release.sh "${{ inputs.version }}" \
             "desktop/dist/CropDog-${{ inputs.version }}-win-x64.zip" \
             "desktop/dist/CropDog-Setup-${{ inputs.version }}.exe" \
             "desktop/dist/CropDog-${{ inputs.version }}-win.json"
